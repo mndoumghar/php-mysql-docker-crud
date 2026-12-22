@@ -1,105 +1,3 @@
-<?php
-
-require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/crud.php';
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
-    $action = $_POST['action'] ?? '';
-    $name = trim($_POST['name'] ?? '');
-
-    if ($action === "add_author") {
-
-        if ($name !== '') {
-            insertAuthor($pdo, $name);
-
-            header('Location: index.php?status=added#authors');
-            exit;
-        }
-
-    } elseif ($action === "update_author") {
-
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        
-        if ($id && $id > 0 && $name !== '') {
-            updateAuthor($pdo, $id, $name);
-            header('Location: index.php?status=updated#authors');
-            exit;
-        }
-
-    } elseif ($action === "delete_author") {
-
-        $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-
-        if ($id && $id > 0) {
-            try {
-                deleteAuthor($pdo, $id);
-
-                header('Location: index.php?status=deleted#authors');
-                exit;
-
-            } catch (PDOException $e) {
-                header('Location: index.php?status=author_has_books#authors');
-                exit;
-            }
-        }
-
-    } elseif ($action === "add_book") {
-
-        $isbn = trim($_POST['isbn'] ?? '');
-        $title = trim($_POST['title'] ?? '');
-
-        $authorId = filter_input(INPUT_POST, 'author_id', FILTER_VALIDATE_INT);
-
-        $yearInput = trim($_POST['publication_year'] ?? '');
-        $year = $yearInput === ''
-            ? null
-            : filter_var($yearInput, FILTER_VALIDATE_INT);
-
-        $totalCopies = filter_input(INPUT_POST, 'total_copies', FILTER_VALIDATE_INT);
-        $availableCopies = filter_input(INPUT_POST, 'available_copies', FILTER_VALIDATE_INT);
-
-        $validYear = $yearInput === '' || ($year !== false && $year >= 0);
-
-        if (
-            $isbn !== '' &&
-            $title !== '' &&
-            $authorId && $authorId > 0 &&
-            $validYear &&
-            $totalCopies !== false && $totalCopies !== null && $totalCopies >= 1 &&
-            $availableCopies !== false && $availableCopies !== null &&
-            $availableCopies >= 0 &&
-            $availableCopies <= $totalCopies
-        ) {
-            insertBook(
-                $pdo,
-                $isbn,
-                $title,
-                $authorId,
-                $year,
-                $totalCopies,
-                $availableCopies
-            );
-
-            header('Location: index.php?status=book_added#books');
-            exit;
-        }
-
-        header('Location: index.php?status=invalid_book#books');
-        exit;
-
-    } else {
-        header('Location: index.php');
-        exit;
-    }
-
-} // هذا القوس كيسد REQUEST_METHOD POST
-
-$books = getBooksList($pdo);
-$authors = getAllAuthor($pdo);
-
-?>
-
 
 <!DOCTYPE html>
 <html lang="en">
@@ -215,39 +113,37 @@ $authors = getAllAuthor($pdo);
                 <div class="table-wrapper">
                     <table>
                         <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Author Name</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <?php  foreach($authors as $author):?>
-                            <tr>
-                                <td><?= $author['id'] ?></td>
-                                <td><?= $author['name'] ?></td>
-                                <td class="actions">
-                                    <button
-                                            type="button"
-                                            class="btn-action btn-edit author-edit"
-                                            data-id="<?= (int) $author['id'] ?>"
-                                            data-name="<?= $author['name'] ?>"
-                                            >
-                                        Edit
-                                    </button>
-                                    <button 
-                                    type="button" 
-                                    class="btn-action btn-delete author-delete"
-                                    data-id="<?= (int) $author['id'] ?>"
-                                    data-name="<?= $author['name'] ?>"
-                                    >
-                                        Delete
-                                    </button>
-                                </td>
+    <tr>
+        <th>ID</th>
+        <th>Author Name</th>
+        <th>Actions</th>
+    </tr>
+</thead>
 
-                            </tr>
+<tbody>
+    <tr>
+        <td>1</td>
+        <td>Test Author</td>
+        <td>
+            <button
+                type="button"
+                class="btn-action btn-edit author-edit"
+                data-id="1"
+                data-name="Test Author">
+                Edit
+            </button>
 
-                        <?php endforeach?>
-
+            <button
+                type="button"
+                class="btn-action btn-delete author-delete"
+                data-id="1"
+                data-name="Test Author">
+                Delete
+            </button>
+        </td>
+    </tr>
+</tbody>
+                        
                     </table>
                 </div>
 
@@ -387,11 +283,7 @@ $authors = getAllAuthor($pdo);
                             <label for="author-id">Author</label>
                                     <select id="author-id" name="author_id" required>
                                     <option value="" selected disabled>Select an author</option>
-                                    <?php foreach ($authors as $author): ?>
-                                        <option value="<?= (int) $author['id'] ?>">
-                                            <?= $author['name']?>
-                                        </option>
-                                    <?php endforeach; ?>
+                                   
                             </select>
 
                         </div>
@@ -453,29 +345,155 @@ $authors = getAllAuthor($pdo);
                                 <th>Year</th>
                                 <th>Copies</th>
                                 <th>Actions</th>
-                            </tr>
-                            <?php foreach($books as $book ): ?>
-                                <tr>
-                                    <td><?=$book['id'] ?></td>
-                                    <td><?=$book['isbn'] ?></td>
-                                    <td><?=$book['title'] ?></td>
-                                    <td><?=$book['author_name'] ?></td>
-                                    <td><?=$book['publication_year'] ?></td>
-                                    <td><?=$book['available_copies'] ?></td>
-                                    
-                                    <td class="actions">action</td> 
-                                </tr>
-                            <?php endforeach ?>
+                            </tr>  
                         </thead>
-
                         <tbody>
                             <tr>
-                            </tr>
+    <td>1</td>
+    <td>9780132350884</td>
+    <td>Clean Code</td>
+    <td>Robert C. Martin</td>
+    <td>2008</td>
+    <td>5</td>
+
+    <td class="actions">
+
+        <button
+            type="button"
+            class="btn-action btn-edit book-edit"
+            data-id="1"
+            data-isbn="9780132350884"
+            data-title="Clean Code"
+            data-author-id="1"
+            data-year="2008"
+            data-total="5"
+            data-available="3">
+            Edit
+        </button>
+
+        <button
+            type="button"
+            class="btn-action btn-delete book-delete"
+            data-id="1"
+            data-title="Clean Code">
+            Delete
+        </button>
+
+    </td>
+</tr>
+                            
                         </tbody>
                     </table>
                 </div>
 
             </div>
+
+            <!-- EDIT BOOK MODAL -->
+<div id="editBookModal" class="modal" hidden>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h2>Edit Book</h2>
+            <button type="button" id="closeEditBookModal">✕</button>
+        </div>
+
+        <p>Update book information.</p>
+
+        <form method="POST">
+
+            <input type="hidden" name="action" value="update_book">
+            <input type="hidden" name="id" id="edit-book-id">
+
+            <div class="form-group">
+                <label for="edit-book-isbn">ISBN</label>
+                <input type="text" id="edit-book-isbn" name="isbn" required>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-book-title">Book Title</label>
+                <input type="text" id="edit-book-title" name="title" required>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-book-author">Author</label>
+
+                <select id="edit-book-author" name="author_id" required>
+                    <option value="1">Test Author</option>
+                    <option value="2">Another Author</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-book-year">Publication Year</label>
+                <input type="number" id="edit-book-year" name="publication_year">
+            </div>
+
+            <div class="form-group">
+                <label for="edit-book-total">Total Copies</label>
+                <input type="number" id="edit-book-total" name="total_copies" min="1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-book-available">Available Copies</label>
+                <input type="number" id="edit-book-available" name="available_copies" min="0" required>
+            </div>
+
+            <div class="modal-actions">
+
+                <button type="button" id="cancelEditBookModal">
+                    Cancel
+                </button>
+
+                <button type="submit" class="btn-primary">
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- DELETE BOOK MODAL -->
+<div id="deleteBookModal" class="modal" hidden>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+            <h2>Delete Book</h2>
+
+            <button type="button" id="closeDeleteBookModal">
+                ✕
+            </button>
+        </div>
+
+        <p id="deleteBookMessage">
+            Are you sure you want to delete this book?
+        </p>
+
+        <form method="POST">
+
+            <input type="hidden" name="action" value="delete_book">
+            <input type="hidden" name="id" id="delete-book-id">
+
+            <div class="modal-actions">
+
+                <button type="button" id="cancelDeleteBookModal">
+                    Cancel
+                </button>
+
+                <button type="submit" class="btn-delete-confirm">
+                    Yes, Delete
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
 
         </section>
 
